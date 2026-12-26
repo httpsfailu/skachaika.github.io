@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мои файлы</title>
+<style>
+:root{--blue:#1448c8;--deep:#0b2a6f;--pale:#eaf1ff;--line:#c5d6fa;--white:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--white);color:var(--deep);font:17px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:var(--blue);color:var(--white);padding:56px 20px 44px}
+.wrap{max-width:760px;margin:auto}
+h1{margin:0;font-size:clamp(38px,8vw,64px);line-height:1.05}
+header p{margin:12px 0 0}
+main{padding:28px 20px 60px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;gap:12px;align-items:center;padding:16px 4px;border-bottom:1px solid var(--line)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+small{display:block;color:var(--blue)}
+a,button{font:inherit;border:2px solid var(--blue);border-radius:6px;padding:7px 16px;background:var(--blue);color:var(--white);text-decoration:none;cursor:pointer}
+button.alt{background:var(--white);color:var(--blue)}
+:focus-visible{outline:3px solid #6f9bff;outline-offset:2px}
+#drop{display:block;margin:0 0 20px;padding:32px;text-align:center;border:2px dashed var(--blue);border-radius:10px;background:var(--pale);cursor:pointer}
+#drop input{display:block;margin:12px auto 0;max-width:100%}
+[hidden]{display:none!important}
+footer{margin-top:40px}
+</style>
+<header><div class="wrap"><h1>Мои файлы</h1><p>Выберите файл и скачайте его.</p></div></header>
+<main class="wrap">
+<p id="status" role="status">Загрузка списка…</p>
+<ul id="list"></ul>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const user=location.hostname.split(".")[0];
+const repo=location.pathname.split("/")[1]||location.hostname;
+const size=b=>b<1024?b+" Б":b<1048576?(b/1024).toFixed(1)+" КБ":(b/1048576).toFixed(1)+" МБ";
+function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}
+async function load(){
+  try{
+    const r=await fetch(`https://api.github.com/repos/${user}/${repo}/releases?per_page=100`);
+    if(!r.ok)throw 0;
+    const files=(await r.json()).flatMap(x=>x.assets);
+    $("list").replaceChildren(...files.map(f=>{
+      const li=el("li",""),info=el("div",f.label||f.name),a=el("a","Скачать");
+      info.append(el("small",size(f.size)));
+      a.href=f.browser_download_url;
+      li.append(info,a);
+      return li;
+    }));
+    $("status").textContent=files.length?"":"Файлов пока нет.";
+  }catch{$("status").textContent="Не удалось получить список. Попробуйте позже."}
+}
+load();
+</script>
+</html>
